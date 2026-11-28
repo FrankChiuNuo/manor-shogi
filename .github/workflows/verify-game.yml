@@ -20,25 +20,28 @@ jobs:
           (async()=>{
            const browser=await chromium.launch({channel:'chrome'});
            try {
-           const url='https://frankchiunuo.github.io/manor-shogi/?release=89829af';
+           const url='https://frankchiunuo.github.io/manor-shogi/?release=94ceec6';
            const page=async width=>{const ctx=await browser.newContext({viewport:{width,height:840}});return ctx.newPage()};
            const host=await page(393),guest=await page(1280),watch=await page(390);
-           await host.goto(url);await host.locator('#nick').fill('測試房主');await host.locator('#variant').selectOption('cards');await host.locator('#guide').uncheck();
+           await host.goto(url);await host.locator('#nick').fill('測試房主');await host.locator('#guide').uncheck();
            await host.locator('#host').click();await host.waitForFunction(()=>/房間碼 [A-Z0-9]{6}/.test(document.querySelector('#net').textContent),null,{timeout:30000});
            const code=(await host.locator('#net').innerText()).match(/房間碼 ([A-Z0-9]{6})/)[1];
            for(const [p,nick,role] of [[guest,'測試對手','join'],[watch,'測試觀眾','watch']]){
            await p.goto(url+'&room='+code+(role==='watch'?'&watch=1':''));assert.equal(await p.locator('#code').inputValue(),code);
            await p.locator('#nick').fill(nick);await p.locator('#'+role).click(); }
            await host.waitForFunction(()=>document.querySelector('#net').textContent.includes('1 人觀戰'));
-           await host.locator('#card').click();await host.locator('#board button').nth(7).click();await host.locator('#board button').nth(6).click();
-           await guest.waitForFunction(()=>document.querySelector('#history').children.length===1);
-           await guest.locator('#board button').nth(4).click();await guest.locator('#board button').nth(7).click();
-           await watch.waitForFunction(()=>document.querySelector('#history').children.length===2);
-           assert(await watch.locator('#reset').isHidden());await guest.locator('#reset').click();
-           await host.waitForFunction(()=>document.querySelector('#history').children.length===0);
-           await watch.waitForFunction(()=>document.querySelector('#history').children.length===0);
-           for(const p of [host,guest,watch])assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-           console.log('PASS: production HTML, 3 authenticated sessions, invites, card, guest move, spectator sync, same-room reset and viewport widths');
+           const choose=async val=>{await host.locator('#firstChoice').selectOption(val);await host.locator('#beginRound').click();await host.locator('#starterBox').waitFor({state:'hidden'})};
+          await choose('1');await guest.getByText(/輪到你了！ 監管者回合/).waitFor();
+          await guest.getByRole('button',{name:'B2 監管者巡視者'}).click();await guest.getByRole('button',{name:'B3 求生者機械玩偶'}).click();
+          await host.waitForFunction(()=>document.querySelector('#history').children.length===1);
+          await host.locator('#chatToggle').click();await host.locator('#chatText').fill('開局測試');await host.locator('#sendChat').click();
+          await watch.locator('#chatToggle[data-unread=yes]').waitFor();await watch.locator('#chatToggle').click();
+          await watch.getByText(/開局測試/).waitFor();assert.equal(await watch.locator('#chatToggle').getAttribute('data-unread'),'no');await watch.locator('#closeChatButton').click();assert(await watch.locator('#chatPanel').isHidden());
+          await guest.locator('#reset').click();await choose('0');await host.getByText(/輪到你了！ 求生者回合/).waitFor();
+          await host.getByRole('button',{name:'B3 求生者機械玩偶'}).click();await host.getByRole('button',{name:'B2 監管者巡視者'}).click();await guest.waitForFunction(()=>document.querySelector('#history').children.length===1);
+          await host.locator('#reset').click();await choose('random');await watch.waitForFunction(()=>/先手/.test(document.querySelector('#identity').textContent));assert.equal((await host.locator('#identity').innerText()).split(' · ').pop(),(await watch.locator('#identity').innerText()).split(' · ').pop());
+          for(const p of [host,guest,watch])assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+           console.log('PASS: first turn selection, random, rematches, chat drawer, unread and synchronized moves');
            }finally{await browser.close()}
           })().catch(e=>{console.error(e);process.exitCode=1})
           JS
