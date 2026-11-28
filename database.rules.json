@@ -77,7 +77,7 @@
           "$round": {
             "moves": {
               "$n": {
-                ".write": "auth != null && !data.exists() && newData.exists() && root.child('rooms2').child($code).child('guest').exists() && (($n === '0') || data.parent().child((newData.child('step').val()-1)+'').exists()) && ((newData.child('step').val()%2 === 0 && root.child('rooms2').child($code).child('host').val() === auth.uid) || (newData.child('step').val()%2 === 1 && root.child('rooms2').child($code).child('guest').val() === auth.uid)) && root.child('rooms2').child($code).child('round').val()+'' === $round",
+                ".write": "auth != null && !data.exists() && newData.exists() && root.child('rooms2').child($code).child('guest').exists() && (($n === '0') || data.parent().child((newData.child('step').val()-1)+'').exists()) && ((((root.child('rooms2').child($code).child('games').child($round).child('first').val() === 1 && newData.child('step').val()%2 === 1) || (root.child('rooms2').child($code).child('games').child($round).child('first').val() !== 1 && newData.child('step').val()%2 === 0)) && root.child('rooms2').child($code).child('host').val() === auth.uid) || (!(((root.child('rooms2').child($code).child('games').child($round).child('first').val() === 1 && newData.child('step').val()%2 === 1) || (root.child('rooms2').child($code).child('games').child($round).child('first').val() !== 1 && newData.child('step').val()%2 === 0))) && root.child('rooms2').child($code).child('guest').val() === auth.uid)) && root.child('rooms2').child($code).child('round').val()+'' === $round && (root.child('rooms2').child($code).child('chooseStarter').val() !== true || root.child('rooms2').child($code).child('games').child($round).child('first').exists())",
                 ".validate": "newData.hasChildren(['step','from','to']) && newData.child('step').isNumber() && newData.child('step').val() >= 0 && newData.child('step').val()+'' === $n && $n.matches(/^(0|[1-9][0-9]*)$/) && newData.child('card').isBoolean()",
                 "from": {
                   ".validate": "newData.val() === 'c' || newData.val() === 'e' || newData.val() === 'g' || (newData.isNumber() && newData.val() >= 0 && newData.val() <= 11 && newData.val()%1 === 0)"
@@ -95,8 +95,16 @@
                   ".validate": "newData.isBoolean() && (newData.val() === false || root.child('rooms2').child($code).child('variant').val() === 'cards')"
                 }
               }
+            },
+            "first": {
+              ".write": "auth != null && !data.exists() && newData.exists() && root.child('rooms2').child($code).child('host').val() === auth.uid && root.child('rooms2').child($code).child('guest').exists() && root.child('rooms2').child($code).child('chooseStarter').val() === true && root.child('rooms2').child($code).child('round').val()+'' === $round && !data.parent().child('moves').exists()",
+              ".validate": "newData.val() === 0 || newData.val() === 1"
             }
           }
+        },
+        "chooseStarter": {
+          ".write": "auth != null && !data.exists() && newData.parent().child('host').val() === auth.uid && !data.parent().child('host').exists()",
+          ".validate": "newData.val() === true"
         }
       }
     },
